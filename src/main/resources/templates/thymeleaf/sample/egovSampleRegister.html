@@ -76,7 +76,10 @@
 	    <span th:unless="${not #strings.isEmpty(sampleVO.id)}" th:text="#{button.create}"></span>
 	</h2>
 
-	<form id="detailForm" name="detailForm" th:object="${sampleVO}">
+	<!-- [wclee 2026-12-06] th:action 추가 → CSRF 토큰 자동 삽입 (등록/수정/삭제 POST 403 해결)
+     - method="post" 필수: method 가 없으면 Thymeleaf 가 GET 으로 보고 _csrf 를 안 넣음
+     예) 저장 버튼 → POST /addSample.do 또는 /updateSample.do + _csrf -->
+	<form id="detailForm" name="detailForm" th:action="@{/egovSampleList.do}" method="post" th:object="${sampleVO}">
 	<input type="hidden" th:id="searchCondition" th:name="searchCondition" th:value="${sampleVO.searchCondition}" />
 	<input type="hidden" th:id="searchKeyword" th:name="searchKeyword" th:value="${sampleVO.searchKeyword}" />
 	<input type="hidden" th:id="pageIndex" th:name="pageIndex" th:value="${sampleVO.pageIndex}" />

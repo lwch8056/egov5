@@ -1,0 +1,14 @@
+{
+	// [wclee 2026-12-06] 이 프로젝트(egov5)에만 적용되는 VS Code 설정
+	// - 다른 프로젝트에는 영향 없음 (사용자 전역 설정이 아니라 워크스페이스 설정)
+
+	// [wclee 2026-12-06] HTML class 자동완성에 사용할 CSS 파일 지정
+	// - 필요 확장 : "HTML CSS Support" (게시자 ecmel)
+	// - Thymeleaf 의 th:href="@{/css/...}" 는 확장이 경로를 못 읽으므로 직접 지정
+	// 예) class="krds-" 입력 → krds-btn, krds-input, krds-form-check ... 추천
+	// 예) class="form-" 입력 → form-group, form-tit, form-conts, form-hint ... 추천
+	"css.styleSheets": [
+		"src/main/resources/static/css/component/output.css",
+		"src/main/resources/static/css/egovframe.css"
+	]
+}

@@ -3,3 +3,5 @@
 .metadata/
 *.log
 .env
+/priv_doc/
+/pom.properties

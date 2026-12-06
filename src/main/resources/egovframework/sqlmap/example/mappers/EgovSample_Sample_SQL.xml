@@ -55,10 +55,14 @@
 
 	<select id="selectSampleList" parameterType="searchVO" resultType="egovMap">
 
-			SELECT
-				ID, NAME, DESCRIPTION, USE_YN, REG_USER
-			FROM SAMPLE
-			WHERE 1=1
+	 SELECT ID, NAME, DESCRIPTION, USE_YN, REG_USER
+	    FROM (
+	        SELECT A.*, ROWNUM AS RN
+	        FROM (
+	            SELECT
+	                ID, NAME, DESCRIPTION, USE_YN, REG_USER
+	            FROM SAMPLE
+	            WHERE 1=1
 			<if test="searchKeyword != null and searchKeyword != ''">
 		        <choose>
 		            <when test='searchCondition == "0"'>
@@ -69,8 +73,12 @@
 					</when>
 				</choose>
 			</if>
-			ORDER BY ID DESC
-			LIMIT #{recordCountPerPage} OFFSET #{firstIndex}
+		    ORDER BY ID DESC
+		        ) A
+		        WHERE ROWNUM <![CDATA[ <= ]]> 
+		            (#{firstIndex} + #{recordCountPerPage})
+		    )
+		    WHERE RN > #{firstIndex}
 	</select>
 
 	<select id="selectSampleListTotCnt" parameterType="searchVO" resultType="int">

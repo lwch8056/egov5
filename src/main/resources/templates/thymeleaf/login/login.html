@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<!--
+	[wclee 2026-12-06] 로그인 화면 (3단계, Thymeleaf)
+	- form 은 반드시 th:action 으로 작성 → CSRF 토큰(hidden input) 자동 생성
+	- 입력 name 은 Spring Security 기본값 username / password 사용
+
+	[wclee 2026-12-06] KRDS 로그인 패턴 기준으로 재작성
+	- 마크업 출처 : KRDS 공식 샘플 https://www.krds.go.kr/html/pattern/sample_login_0101.html
+	- 적용 기준  : KRDS 서비스 패턴 > 로그인 > 정보 입력 https://www.krds.go.kr/html/site/service/service_03_05.html
+	  (필수) 아이디 형식 단서를 레이블/도움말로 제공       → 아이디 아래 form-hint
+	  (필수) 비밀번호 표시 옵션 제공                       → "입력한 비밀번호 보기" 버튼
+	  (필수) 복사·붙여넣기 제한하지 않음                   → 제한 코드 없음
+	  (필수) 아이디·비밀번호 찾기 링크를 양식 주변에 제공  → link-group
+	  (필수) 오류 메시지를 명확·간결하게 + 해결 방법 안내  → form-hint-invalid
+	  (우수) 로그인 정보 저장 옵션                         → "아이디 저장" (브라우저 쿠키 egovNovaSavedId, 30일)
+	  (기준) autocomplete 속성, 논리적 초점 순서(아이디 → 비밀번호 → 보기 → 저장 → 로그인 → 찾기)
+	- KRDS 컴포넌트 클래스(form-group, krds-input, krds-btn, krds-form-check, krds-info-list …)는
+	  프로젝트의 /css/component/output.css 에 포함된 것을 그대로 사용
+	- 샘플의 레이아웃 클래스(login-wrap, link-group …)는 KRDS "패턴 CSS" 소속이라 프로젝트에 없음
+	  → 아래 <style> 에서 최소한으로 보완. 색상은 KRDS 토큰 변수(var(--krds-…))만 사용
+	  (KRDS 개발자 가이드: 원본 CSS 는 수정하지 않고, 프로젝트 쪽에서 재선언)
+-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+	<title>로그인</title>
+
+	<!-- KRDS CSS -->
+	<link rel="stylesheet" type="text/css" th:href="@{/css/component/output.css}"/>
+	<link rel="stylesheet" type="text/css" th:href="@{/css/egovframe.css}"/>
+
+	<!--
+		[wclee 2026-12-06] KRDS 패턴 CSS 에 있던 로그인 레이아웃 보완 (프로젝트에 패턴 CSS 미포함)
+		- 단위 : KRDS 는 html font-size 62.5% → 1rem = 10px
+		  예) 48rem = 480px
+	-->
+	<style>
+		/* 페이지 타이틀 - 예) "egov-nova 업무 관리 시스템" (작은 글씨) + "로그인" (큰 글씨) */
+		.page-title-wrap {
+			padding: 6.4rem 0 3.2rem;
+			text-align: center;
+		}
+		.page-title-wrap .h-tit {
+			margin: 0;
+			font-size: 3.2rem;
+			font-weight: 700;
+			color: var(--krds-light-color-text-basic);
+		}
+		.page-title-wrap .h-tit .small-txt {
+			display: block;
+			margin-bottom: 0.8rem;
+			font-size: 1.7rem;
+			font-weight: 400;
+			color: var(--krds-light-color-text-subtle);
+		}
+
+		/* 로그인 영역 - 가운데 정렬, 최대 480px */
+		.login-form-area {
+			max-width: 48rem;
+			margin: 0 auto;
+		}
+		.login-wrap {
+			padding: 4rem 3.2rem;
+			border: 1px solid var(--krds-light-color-border-gray-light);
+			border-radius: 1.2rem;
+		}
+		.login-wrap fieldset {
+			margin: 0;
+			padding: 0;
+			border: 0;
+		}
+		.login-wrap .form-group + .form-group {
+			margin-top: 2.4rem;
+		}
+		.login-wrap .krds-btn.large {
+			width: 100%;
+		}
+
+		/* 아이디 찾기 | 비밀번호 찾기 */
+		.link-group {
+			display: flex;
+			justify-content: center;
+			gap: 0.8rem;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		/* 안내 문구 / 도움 박스 */
+		.login-info-wrap {
+			margin-top: 2.4rem;
+		}
+		.helper-box {
+			max-width: 48rem;
+			margin: 3.2rem auto 6.4rem;
+			padding: 2.4rem;
+			border-radius: 1.2rem;
+			background: var(--krds-light-color-surface-gray-subtler);
+		}
+		.helper-box .helper-tit {
+			margin: 0 0 1.2rem;
+			font-weight: 700;
+		}
+
+		@media (max-width: 767px) {
+			.page-title-wrap { padding: 4rem 0 2.4rem; }
+			.login-wrap      { padding: 3.2rem 2rem; }
+		}
+	</style>
+</head>
+<body>
+<div id="container">
+	<div class="inner">
+
+		<!-- 페이지 타이틀 영역 -->
+		<div class="page-title-wrap">
+			<h1 class="h-tit"><span class="small-txt">egov-nova 업무 관리 시스템</span>로그인</h1>
+		</div>
+
+		<!-- 컨텐츠 영역 -->
+		<div class="conts-area login-form">
+
+			<!-- 로그인 폼 -->
+			<div class="login-form-area">
+				<div class="login-wrap">
+
+					<!-- [wclee 2026-12-06] POST /login.do → Spring Security 가 아이디/비밀번호 검사 -->
+					<form id="loginForm" th:action="@{/login.do}" method="post">
+						<fieldset>
+							<legend class="sr-only">로그인 폼</legend>
+							<div class="fieldset">
+
+								<!--
+									[wclee 2026-12-06] 로그인 실패 메시지 (KRDS 필수: 무엇이 잘못됐는지 + 해결 방법)
+									- role="alert" → 화면낭독기가 페이지 진입 시 바로 읽어줌
+									예) 비밀번호 틀림 → /login.do?error → 이 문구 표시, 비밀번호 칸은 비워진 상태
+								-->
+								<div class="form-group" th:if="${param.error}">
+									<p class="form-hint-invalid" role="alert">
+										아이디 또는 비밀번호가 일치하지 않습니다.
+										입력한 내용을 확인한 후 다시 시도하고, 비밀번호가 기억나지 않으면 아래 '비밀번호 찾기'를 이용하세요.
+									</p>
+								</div>
+
+								<!-- [wclee 2026-12-06] 로그아웃 안내 - 예) /logout → /login.do?logout -->
+								<div class="form-group" th:if="${param.logout}">
+									<p class="form-hint-information" role="status">로그아웃 되었습니다.</p>
+								</div>
+
+								<!-- 아이디 -->
+								<div class="form-group">
+									<div class="form-tit">
+										<label for="username">아이디</label>
+									</div>
+									<div class="form-conts">
+										<!-- [wclee 2026-12-06] KRDS 필수: 형식 단서는 placeholder 가 아니라 도움말(form-hint)로 제공 -->
+										<input type="text" id="username" name="username" class="krds-input"
+											autocomplete="username" aria-describedby="username_hint" required autofocus>
+									</div>
+									<!-- 예) 실제 아이디 규칙이 정해지면 문구 수정 (영문·숫자 4~20자 등) -->
+									<p class="form-hint" id="username_hint">시스템 관리자에게 발급받은 아이디를 입력하세요. 예) admin</p>
+								</div>
+
+								<!-- 비밀번호 -->
+								<div class="form-group">
+									<div class="form-tit">
+										<label for="password">비밀번호</label>
+									</div>
+									<div class="form-conts btn-ico-wrap">
+										<input type="password" id="password" name="password" class="krds-input"
+											autocomplete="current-password" required>
+										<!--
+											[wclee 2026-12-06] KRDS 필수: 비밀번호 표시 옵션 (기본은 숨김)
+											예) 클릭 → 입력값이 글자로 보임, 다시 클릭 → ●●● 로 숨김
+										-->
+										<button type="button" id="btnPwToggle" class="krds-btn medium icon" aria-pressed="false">
+											<span class="sr-only">입력한 비밀번호 보기</span>
+											<i class="svg-icon ico-pw-visible"></i>
+										</button>
+									</div>
+								</div>
+
+								<!--
+									[wclee 2026-12-06] KRDS 우수: 아이디 저장
+									- [wclee 2026-12-06] 이 브라우저의 쿠키(egovNovaSavedId, 30일)에 아이디만 저장. 비밀번호는 저장하지 않음
+									예) 체크 후 로그인 → 다음 접속 시 아이디 칸이 자동으로 채워짐
+								-->
+								<div class="form-group krds-check-area">
+									<div class="krds-form-check">
+										<input type="checkbox" id="save_id">
+										<label for="save_id">아이디 저장</label>
+									</div>
+								</div>
+
+								<div class="form-group">
+									<button type="submit" class="krds-btn large primary">로그인</button>
+								</div>
+
+								<!--
+									[wclee 2026-12-06] KRDS 필수: 아이디/비밀번호 찾기 링크
+									- 아직 기능 없음 → 구현 후 href 변경 예정
+									예) th:href="@{/findId.do}", th:href="@{/findPassword.do}"
+								-->
+								<div class="form-group">
+									<ul class="link-group">
+										<li><a href="#" class="krds-btn medium text">아이디 찾기</a></li>
+										<li><a href="#" class="krds-btn medium text">비밀번호 찾기</a></li>
+									</ul>
+								</div>
+
+							</div>
+						</fieldset>
+					</form>
+				</div>
+
+				<!-- 안내 문구 -->
+				<div class="login-info-wrap">
+					<ul class="krds-info-list decimal">
+						<li>승인된 사용자만 이용할 수 있습니다.</li>
+						<li>공용 PC에서는 서비스 이용 후 반드시 로그아웃하시기 바랍니다.</li>
+					</ul>
+				</div>
+			</div>
+			<!-- //로그인 폼 -->
+
+			<!-- 도움박스 -->
+			<div class="helper-box">
+				<p class="helper-tit">로그인에 어려움이 있으신가요?</p>
+				<ul class="krds-info-list">
+					<li>계정 발급 및 비밀번호 초기화는 시스템 관리자에게 문의하세요.</li>
+				</ul>
+			</div>
+			<!-- //도움박스 -->
+
+		</div>
+		<!-- //컨텐츠 영역 -->
+
+	</div>
+</div>
+
+<!--
+	[wclee 2026-12-06] 로그인 화면 스크립트 (KRDS ui-script.js 에는 비밀번호 보기 기능이 없어 직접 작성)
+	1) 비밀번호 보기/숨기기
+	2) 아이디 저장 (쿠키: egovNovaSavedId, 30일)
+-->
+<script>
+	(function () {
+		var pw      = document.getElementById('password');
+		var btn     = document.getElementById('btnPwToggle');
+		var idInput = document.getElementById('username');
+		var saveChk = document.getElementById('save_id');
+		var form    = document.getElementById('loginForm');
+
+		// [wclee 2026-12-06] 아이디 저장 - localStorage → 쿠키 방식으로 변경
+		// - 쿠키 이름 : egovNovaSavedId / 유지 기간 : 30일 / 범위 : 사이트 전체(path=/)
+		// 예) 저장 후 F12 → Application → Cookies → http://localhost:8080 에서 확인
+		var COOKIE_NAME = 'egovNovaSavedId';
+		var COOKIE_DAYS = 30;
+
+		// 쿠키 저장 - 예) setCookie('egovNovaSavedId', 'admin', 30) → 30일 뒤 자동 삭제
+		function setCookie(name, value, days) {
+			var expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toUTCString();
+			// SameSite=Lax : 다른 사이트에서 보내는 요청에는 쿠키를 붙이지 않음 (보안)
+			// 운영(https)에서는 뒤에 '; Secure' 추가 권장
+			document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + expires + '; path=/; SameSite=Lax';
+		}
+
+		// 쿠키 읽기 - 예) getCookie('egovNovaSavedId') → 'admin' (없으면 null)
+		function getCookie(name) {
+			// [wclee 2026-12-06] document.cookie 는 모든 쿠키가 한 줄 문자열로 들어 있음
+			//   예) "JSESSIONID=ABC123; egovNovaSavedId=admin; theme=dark"
+			// 정규식으로 원하는 이름의 값만 꺼낸다 : '(?:^|; )' + name + '=([^;]*)'
+			//   (?:^|; )  → 문자열 맨 앞(^) 이거나 "; " 바로 뒤 → 쿠키 이름이 시작하는 위치
+			//              ( ?: 는 괄호로 묶기만 하고 결과에 저장하지 않는다는 뜻 )
+			//              ※ 이 조건이 없으면 'xegovNovaSavedId' 같은 다른 쿠키까지 잘못 찾을 수 있음
+			//   name=     → 찾을 쿠키 이름과 '='   예) egovNovaSavedId=
+			//   ([^;]*)   → ';' 가 나오기 전까지의 모든 글자 = 쿠키 값 → match[1] 에 저장됨
+			// 결과 예) match    = ["; egovNovaSavedId=admin", "admin"]
+			//         match[1] = "admin"
+			//         해당 쿠키가 없으면 match = null
+			var match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+			// 값은 저장할 때 encodeURIComponent 로 변환했으므로 decodeURIComponent 로 되돌림
+			//   예) "kim%40test.kr" → "kim@test.kr"
+			return match ? decodeURIComponent(match[1]) : null;
+		}
+
+		// 쿠키 삭제 - 만료일을 과거로 설정하면 브라우저가 바로 삭제
+		function deleteCookie(name) {
+			document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax';
+		}
+
+		// 1) 비밀번호 보기/숨기기 - 예) type="password" ↔ type="text"
+		btn.addEventListener('click', function () {
+			var show = pw.type === 'password';
+			pw.type = show ? 'text' : 'password';
+			btn.setAttribute('aria-pressed', String(show));
+			btn.querySelector('.sr-only').textContent = show ? '입력한 비밀번호 숨기기' : '입력한 비밀번호 보기';
+			btn.querySelector('.svg-icon').className = 'svg-icon ' + (show ? 'ico-pw-visible-on' : 'ico-pw-visible');
+		});
+
+		// 2) 아이디 저장 - 페이지 열릴 때 쿠키에 저장된 아이디 채우기
+		var saved = getCookie(COOKIE_NAME);
+		if (saved) {
+			idInput.value = saved;
+			saveChk.checked = true;
+			pw.focus();   // 아이디가 채워져 있으면 비밀번호 칸으로 바로 이동
+		}
+
+		// 로그인 버튼 누를 때 체크 여부에 따라 쿠키 저장/삭제
+		// 예) 체크 O → 쿠키 저장(30일), 체크 X → 쿠키 삭제
+		form.addEventListener('submit', function () {
+			if (saveChk.checked) {
+				setCookie(COOKIE_NAME, idInput.value, COOKIE_DAYS);
+			} else {
+				deleteCookie(COOKIE_NAME);
+			}
+		});
+	})();
+</script>
+</body>
+</html>

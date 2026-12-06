@@ -40,6 +40,16 @@
 <body>
 <div id="container" class="inner">
 
+	<!--
+		[wclee 2026-12-06] 로그아웃 버튼
+		- Spring Security 로그아웃은 POST /logout 만 허용 (주소창 GET /logout 은 동작 안 함)
+		- th:action 을 써야 CSRF 토큰(hidden)이 자동으로 들어감 → 없으면 403
+		예) 버튼 클릭 → POST /logout → 세션 삭제 → /login.do?logout ("로그아웃 되었습니다" 표시)
+	-->
+	<form th:action="@{/logout}" method="post" style="text-align:right; margin-top:1.6rem;">
+		<button type="submit" class="krds-btn small">로그아웃</button>
+	</form>
+
 	<!-- Page Title -->
 	<h2 class="heading-large" th:text="#{list.sample}"></h2>
 

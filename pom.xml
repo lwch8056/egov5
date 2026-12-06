@@ -85,6 +85,19 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-thymeleaf</artifactId>
 		</dependency>
+		<!--
+			[wclee 2026-12-06] Spring Security 추가 - 로그인/인증 기능
+			- 버전은 egovframe-boot-starter-parent 5.0.0 에서 관리하므로 version 생략
+			- 추가만 해도 모든 URL이 잠기고, 기본 로그인 페이지(/login)가 자동 생성됨
+			- 예) http://localhost:8080 접속 → http://localhost:8080/login 으로 자동 이동
+			      아이디   : user
+			      비밀번호 : 콘솔 로그 "Using generated security password: 1a2b3c4d-...." 의 값
+			- 예) 로그아웃 : http://localhost:8080/logout
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-log4j2</artifactId>
